@@ -1,0 +1,68 @@
+version: '3.9'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lpr
+      POSTGRES_USER: lpr
+      POSTGRES_PASSWORD: lpr
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_DSN: dbname=lpr user=lpr password=lpr host=postgres port=5432
+    ports:
+      - '8000:8000'
+    depends_on:
+      - redis
+      - postgres
+
+  reader:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: ["python", "-m", "app.video_reader"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      VIDEO_SOURCE: /data/sample.mp4
+      FRAME_QUEUE_KEY: frame_queue
+      READ_FPS_LIMIT: 15
+    volumes:
+      - ./data:/data
+    depends_on:
+      - redis
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_DSN: dbname=lpr user=lpr password=lpr host=postgres port=5432
+      FRAME_QUEUE_KEY: frame_queue
+      EVENTS_CHANNEL: events
+      PLATE_MODEL_PATH: /app/models/license_plate_detector.pt
+      DEBUG_ENABLED: 'true'
+      DEBUG_FRAMES_DIR: /app/debug_frames
+    volumes:
+      - ./models:/app/models
+      - ./debug_frames:/app/debug_frames
+    depends_on:
+      - redis
+      - postgres
+
+volumes:
+  pgdata:
