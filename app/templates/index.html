@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPR Events</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f7f7f7; }
+    .plate { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Uzbekistan LPR — Live Events</h1>
+  <table id="events-table">
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Plate</th>
+        <th>Direction</th>
+        <th>Confidence</th>
+        <th>Frame</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const tbody = document.querySelector('#events-table tbody');
+    const source = new EventSource('/events');
+    source.onmessage = (evt) => {
+      const event = JSON.parse(evt.data);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${event.timestamp}</td>
+        <td class="plate">${event.plate}</td>
+        <td>${event.direction}</td>
+        <td>${event.confidence}</td>
+        <td>${event.frame_id}</td>
+      `;
+      tbody.prepend(tr);
+      while (tbody.children.length > 200) tbody.removeChild(tbody.lastChild);
+    }
+  </script>
+</body>
+</html>
